@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .box {
+            flex: 1 1 calc(50% - 20px);
+            box-sizing: border-box;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+            min-width: 300px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        button {
+            margin-top: 10px; 
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 4px;
+        }
+
+        input {
+            width: 100%;
+            padding: 4px;
+        }
+
+        form {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Arduino Dashboard</h1>
+
+    <div class="container">
+        <div class="box">
+            <h2>Sensor Readings:</h2>
+            <p><strong>Timestamp:</strong> <span id="timestamp">Loading...</span></p>
+            <p><strong>Water Level:</strong> <span id="water-level">Loading...</span></p>
+            <p><strong>Soil Moisture:</strong> <span id="soil-moisture">Loading...</span></p>
+            <p><strong>Light Level:</strong> <span id="light-level">Loading...</span></p>
+            <p> <span id="error-text" style="display: none;"></span></p>
+        </div>
+        
+        <div class="box">
+            <h2>System Status:</h2>
+            {% if system_states.irrigation %}
+                <p><strong>Irrigation System:</strong> is currently <strong style="color: green;">ON</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="IRRIGATION_OFF">Turn Irrigation System OFF</button>
+                </form>
+            {% else %}
+                <p><strong>Irrigation System:</strong> is currently <strong style="color: red;">OFF</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="IRRIGATION_ON">Turn Irrigation System ON</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="box">
+            <h2>Sensor Thresholds:</h2>
+            <form action="/update_thresholds" method="POST">
+                <label for="water-level"><strong>Water Level:</strong></label>
+                <input type="number" id="water-level" name="water_level" value="{{ sensor_thresholds.water_level }}" required>
+
+                <label for="soil-moisture"><strong>Soil Moisture:</strong></label>
+                <input type="number" id="soil-moisture" name="soil_moisture" value="{{ sensor_thresholds.soil_moisture }}" required>
+
+                <label for="light-level"><strong>Light Level:</strong></label>
+                <input type="number" id="light-level" name="light_level" value="{{ sensor_thresholds.light_level }}" required>
+
+                <button type="submit">Update Thresholds</button>
+            </form>
+
+            {% if sensor_thresholds.update_success %} 
+                <p style="color:green;">Thresholds updated successfully!</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+        // Function to fetch and update sensor data dynamically
+        function fetchSensorData() {
+            fetch('/sensor_data')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    const errorText = document.getElementById('error-text');
+                    errorText.style.display = 'inline';
+                    errorText.innerText = data.error; // Display error message on dashboard
+                    return;
+                }
+                // Update the sensor data on the dashboard
+                document.getElementById('timestamp').innerText = data.timestamp;
+                document.getElementById('water-level').innerText = data.water_level + " / 500 [" + ((data.water_level/500)*100).toFixed(2) + "%]";
+                document.getElementById('soil-moisture').innerText = data.soil_moisture + " [" + (data.soil_moisture > data.soil_moisture_threshold ? "wet" : "dry") + "]";
+                document.getElementById('light-level').innerText = data.light_level + " [" + (data.light_level > data.light_level_threshold ? "bright" : "dark") + "]";
+            })
+            .catch(err => {
+                const errorText = document.getElementById('error-text');
+                errorText.style.display = 'inline';
+                errorText.innerText = 'Failed to fetch sensor data.';
+            });
+        }
+        // Fetch sensor data every second
+        setInterval(fetchSensorData, 1000);
+        fetchSensorData(); // Call once to fetch initial data
+    </script>
+</body>
+</html>

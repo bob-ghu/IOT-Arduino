@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .box {
+            flex: 1 1 calc(50% - 20px);
+            box-sizing: border-box;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+            min-width: 300px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        button {
+            margin-top: 10px; 
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 4px;
+        }
+
+        input {
+            width: 100%;
+            padding: 4px;
+        }
+
+        form {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Arduino Dashboard</h1>
+
+    <div class="container">
+        <div class="box">
+            <h2>Sensor Readings:</h2>
+            <p><strong>Timestamp:</strong> <span id="timestamp">Loading...</span></p>
+            <p><strong>Distance:</strong> <span id="distance">Loading...</span></p>
+            <p><strong>Light Level:</strong> <span id="light-level">Loading...</span></p>
+            <p><strong>Water Level:</strong> <span id="water-level">Loading...</span></p>
+            <p> <span id="error-text" style="display: none;"></span></p>
+        </div>
+        
+        <div class="box">
+            <h2>System Status:</h2>
+            {% if system_states.artifact_protection %}
+                <p><strong>Artifact Protection:</strong> is currently <strong style="color: green;">ON</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="ARTIFACT_PROTECTION_OFF">Turn Artifact Protection OFF</button>
+                </form>
+            {% else %}
+                <p><strong>Artifact Protection:</strong> is currently <strong style="color: red;">OFF</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="ARTIFACT_PROTECTION_ON">Turn Artifact Protection ON</button>
+                </form>
+            {% endif %}
+            
+            {% if system_states.night_security %}
+                <p><strong>Night Security:</strong> is currently <strong style="color: green;">ON</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="NIGHT_SECURITY_OFF">Turn Night Security OFF</button>
+                </form>
+            {% else %}
+                <p><strong>Night Security:</strong> is currently <strong style="color: red;">OFF</strong></p>
+                <form action="/system_status" method="POST">
+                    <button type="submit" name="system" value="NIGHT_SECURITY_ON">Turn Night Security ON</button>
+                </form>
+            {% endif %}
+        </div>
+        <div class="box">
+            <h2>Actuator Control:</h2>
+            <form action="/actuator_control" method="POST">
+                <button type="submit" name="actuator" value="SERVO_CLOSE">Close Door</button>
+                <button type="submit" name="actuator" value="SERVO_OPEN">Open Door</button>
+                <button type="submit" name="actuator" value="BUZZ_LIGHT">Activate Alarm</button>
+                <button type="submit" name="actuator" value="BUZZ_STOP">Stop Alarm</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Function to fetch and update sensor data dynamically
+        function fetchSensorData() {
+            fetch('/sensor_data')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    const errorText = document.getElementById('error-text');
+                    errorText.style.display = 'inline';
+                    errorText.innerText = data.error; // Display error message on dashboard
+                    return;
+                }
+                // Update the sensor data on the dashboard
+                document.getElementById('timestamp').innerText = data.timestamp;
+                document.getElementById('distance').innerText = data.distance + " cm";
+                document.getElementById('light-level').innerText = data.light_level + " [" + (data.light_level > data.light_level_threshold ? "bright" : "dark") + "]";
+                document.getElementById('water-level').innerText = data.water_level + " / 600 [" + ((data.water_level/500)*100).toFixed(2) + "%]";
+            })
+            .catch(err => {
+                const errorText = document.getElementById('error-text');
+                errorText.style.display = 'inline';
+                errorText.innerText = 'Failed to fetch sensor data.';
+            });
+        }
+        // Fetch sensor data every second
+        setInterval(fetchSensorData, 1000);
+        fetchSensorData(); // Call once to fetch initial data
+    </script>
+</body>
+</html>

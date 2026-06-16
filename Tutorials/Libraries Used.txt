@@ -1,0 +1,5 @@
+Libraries used:
+- LiquidCrystal by Arduino, Adafruit
+- AccelStepper by Mike McCauley <mikem@airspayce.com>
+- LiquidCrystal I2C by Frank de Brabander
+- MFRC522 by GithubCommunity
